@@ -44,23 +44,26 @@ Future<SafeResponse> safeFetch(
   Uri uri, {
   Duration timeout = const Duration(seconds: 20),
   int maxRedirects = 5,
+  int maxBytes = 5 * 1024 * 1024,
 }) async {
   final client = HttpClient()..connectionTimeout = timeout;
   client.connectionFactory = (u, proxyHost, proxyPort) async {
     if (!isAllowedUrl(u)) {
       throw BlockedUrlException('Adresse gesperrt: ${u.host}');
     }
-    final task = u.scheme == 'https'
-        ? await SecureSocket.startConnect(u.host, u.port)
-        : await Socket.startConnect(u.host, u.port);
-    final socket = await task.socket;
-    final remote = socket.remoteAddress.address;
-    if (isBlockedIp(remote)) {
-      socket.destroy();
-      throw BlockedUrlException('Interne Adresse gesperrt: $remote');
+    // Namen vorab auflösen und alle Treffer prüfen, bevor verbunden wird.
+    final addrs = await InternetAddress.lookup(u.host);
+    for (final a in addrs) {
+      if (isBlockedIp(a.address)) {
+        throw BlockedUrlException('Interne Adresse gesperrt: ${a.address}');
+      }
     }
-    return ConnectionTask.fromSocket<Socket>(
-        Future<Socket>.value(socket), task.cancel);
+    // Die aufgelöste Adresse trägt den Hostnamen (TLS/SNI und Zertifikatsprüfung).
+    final target = addrs.first;
+    final task = u.scheme == 'https'
+        ? await SecureSocket.startConnect(target, u.port)
+        : await Socket.startConnect(target, u.port);
+    return task;
   };
 
   try {
@@ -85,10 +88,13 @@ Future<SafeResponse> safeFetch(
         current = current.resolve(loc);
         continue;
       }
-      final bytes = await resp
-          .fold<BytesBuilder>(
-              BytesBuilder(copy: false), (b, chunk) => b..add(chunk))
-          .timeout(timeout);
+      final bytes = await resp.fold<BytesBuilder>(BytesBuilder(copy: false),
+          (b, chunk) {
+        if (b.length + chunk.length > maxBytes) {
+          throw FetchException('Antwort zu groß (über 5 MB)');
+        }
+        return b..add(chunk);
+      }).timeout(timeout);
       if (status < 200 || status >= 300) {
         throw FetchException('HTTP $status', status: status);
       }

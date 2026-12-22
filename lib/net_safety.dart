@@ -22,6 +22,23 @@ bool isBlockedIp(String ip) {
     if (prefixZero && b[10] == 0xff && b[11] == 0xff) {
       return _blockedV4(b.sublist(12));
     }
+    if (prefixZero && b[10] == 0 && b[11] == 0) return true; // ::/96 IPv4-kompatibel
+    if (b[0] == 0 && b[1] == 0x64 && b[2] == 0xff && b[3] == 0x9b) {
+      var rest = true;
+      for (var i = 4; i < 12; i++) {
+        if (b[i] != 0) rest = false;
+      }
+      if (rest) return true; // 64:ff9b::/96 NAT64
+    }
+    if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0 && b[3] == 0) return true; // Teredo
+    if (b[0] == 0xfe && (b[1] & 0xc0) == 0xc0) return true; // fec0::/10 site-local
+    if (b[0] == 1) {
+      var rest = true;
+      for (var i = 1; i < 8; i++) {
+        if (b[i] != 0) rest = false;
+      }
+      if (rest) return true; // 100::/64 Discard
+    }
     var allZeroExceptLast = true;
     for (var i = 0; i < 15; i++) {
       if (b[i] != 0) allZeroExceptLast = false;

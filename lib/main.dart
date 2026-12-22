@@ -160,6 +160,16 @@ class HomeShell extends StatelessWidget {
         body: ListenableBuilder(
           listenable: store,
           builder: (context, _) {
+            if (store.initError != null) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                      'Start fehlgeschlagen: ${store.initError}\nBitte App neu starten.',
+                      textAlign: TextAlign.center),
+                ),
+              );
+            }
             if (!store.initialized) {
               return const Center(child: CircularProgressIndicator());
             }

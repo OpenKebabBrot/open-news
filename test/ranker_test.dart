@@ -32,8 +32,8 @@ void main() {
     test('erkennt ähnliche Titel', () {
       expect(
         sameStory(
-          'Unverständnis nach Absage von Merz',
-          'Kritik an Merz nach AfD-Verbots-Absage',
+          'Unverständnis nach AfD-Verbots-Absage von Kanzler Merz',
+          'Kritik an Kanzler Merz nach AfD-Verbots-Absage',
         ),
         isTrue,
       );
@@ -44,6 +44,27 @@ void main() {
       expect(sameStory('Der und die', 'Das und der'), isFalse);
     });
 
+    test('trennt ähnliche, aber verschiedene Meldungen', () {
+      for (final p in [
+        ['Trump verhängt Zölle gegen China', 'Trump verhängt Zölle gegen Indien'],
+        [
+          'Bitcoin Kurs steigt über 100.000 Dollar',
+          'Bitcoin Kurs fällt unter 90.000 Dollar'
+        ],
+        ['Bundestag beschließt Haushalt 2026', 'Bundestag beschließt Rentenpaket'],
+      ]) {
+        expect(sameStory(p[0], p[1]), isFalse, reason: p.join(' / '));
+      }
+    });
+
+    test('erkennt echte Dubletten mit drei gemeinsamen Wörtern', () {
+      expect(
+        sameStory('Bundesregierung beschließt Rentenpaket nach langem Streit',
+            'Rentenpaket: Bundesregierung beschließt Reform nach Streit'),
+        isTrue,
+      );
+    });
+
     test('gleicher Titel gilt als Dublette', () {
       expect(sameStory('Neue Regeln für KI', 'Neue Regeln für KI'), isTrue);
     });
@@ -52,12 +73,12 @@ void main() {
   group('Top 10 Ranking', () {
     test('Mehrfachmeldung bündelt Quellen und vergibt Bonus', () {
       final articles = [
-        makeArticle('a1', 'Unverständnis nach Absage von Merz',
+        makeArticle('a1', 'Unverständnis nach AfD-Verbots-Absage von Kanzler Merz',
             category: Category.deutschland,
             published: now.subtract(const Duration(hours: 1)),
             provider: 'tagesschau',
             source: 'tagesschau'),
-        makeArticle('a2', 'Kritik an Merz nach AfD-Verbots-Absage',
+        makeArticle('a2', 'Kritik an Kanzler Merz nach AfD-Verbots-Absage',
             category: Category.deutschland,
             published: now.subtract(const Duration(hours: 2)),
             provider: 'taz',

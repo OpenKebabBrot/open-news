@@ -40,16 +40,30 @@ class NewsStore extends ChangeNotifier {
   final List<DateTime> _tagesschauCalls = [];
   bool refreshing = false;
   bool initialized = false;
+  String? initError;
   Directory? _cacheDir;
 
   static const int tagesschauHourlyLimit = 55; // Sicherheitsabstand zu 60/h
 
+  static const bodyMaxAge = Duration(days: 14);
+  static const unreadableMaxAge = Duration(hours: 24);
+
   Future<void> init() async {
+    try {
+      await _init();
+    } catch (e) {
+      initError = shortError(e);
+      notifyListeners();
+    }
+  }
+
+  Future<void> _init() async {
     final base = await getApplicationDocumentsDirectory();
     _cacheDir = Directory('${base.path}/news_cache');
     await _cacheDir!.create(recursive: true);
     await _loadFeeds();
     await _loadBodies();
+    if (_pruneBodies()) await _saveBodies();
     await _loadTagesschauCalls();
     initialized = true;
     notifyListeners();
@@ -125,6 +139,15 @@ class NewsStore extends ChangeNotifier {
     } catch (_) {
       // Beschädigter Cache wird ignoriert.
     }
+  }
+
+  /// Volltexte nach 14 Tagen löschen, Unlesbar-Markierungen nach 24 h.
+  bool _pruneBodies() {
+    final now = DateTime.now();
+    final before = bodies.length;
+    bodies.removeWhere((_, b) =>
+        now.difference(b.at) > (b.unreadable ? unreadableMaxAge : bodyMaxAge));
+    return bodies.length != before;
   }
 
   Future<void> _saveBodies() async {
@@ -213,7 +236,11 @@ class NewsStore extends ChangeNotifier {
     }
   }
 
-  bool isUnreadable(String id) => bodies[id]?.unreadable == true;
+  bool isUnreadable(String id) {
+    final b = bodies[id];
+    if (b == null || !b.unreadable) return false;
+    return DateTime.now().difference(b.at) <= unreadableMaxAge;
+  }
   bool isLoadingBody(String id) => loadingBodies.contains(id);
   BodyState? bodyFor(String id) => bodies[id];
 
@@ -276,7 +303,9 @@ class NewsStore extends ChangeNotifier {
   Future<void> loadFullText(Article a, {bool force = false}) async {
     final existing = bodies[a.id];
     if (!force && existing != null) {
-      if (existing.unreadable || existing.blocks.isNotEmpty) return;
+      if (existing.unreadable ? isUnreadable(a.id) : existing.blocks.isNotEmpty) {
+        return;
+      }
     }
     if (loadingBodies.contains(a.id)) return;
     loadingBodies.add(a.id);

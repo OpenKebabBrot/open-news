@@ -12,7 +12,8 @@ const String kTopRuleText =
     '5. Sind weniger als 10 Meldungen frisch, werden ältere Meldungen bis 7 Tage '
     'als Lückenfüller zugelassen (0 Aktualitäts-Punkte).\n'
     '6. Bei Gleichstand steht die neuere Meldung vorn.\n\n'
-    'Nicht lesbare Artikel (Paywall, Login, kein Text) werden ausgeblendet. '
+    'Nicht lesbare Artikel (Paywall, Login, kein Text) verschwinden erst, nachdem '
+    'du sie einmal geöffnet hast; die Markierung gilt 24 Stunden. '
     'Die Reihenfolge innerhalb einer Kategorie ist rein zeitlich.';
 
 const _stopwords = {
@@ -62,8 +63,10 @@ List<String> titleTokens(String title) {
   return tokens;
 }
 
-/// Lexikalischer Dubletten-Test: gleiche Titel oder mindestens zwei gemeinsame
-/// signifikante Wörter, die Hälfte des kürzeren Titels abdecken.
+/// Lexikalischer Dubletten-Test: gleiche Titel oder mindestens drei gemeinsame
+/// signifikante Wörter, die mindestens 60 % des kürzeren Titels abdecken und
+/// einen Dice-Wert von mindestens 0,8 ergeben (trennt "Zölle gegen China" von
+/// "Zölle gegen Indien").
 bool sameStory(String a, String b) {
   final ta = titleTokens(a);
   final tb = titleTokens(b);
@@ -75,7 +78,9 @@ bool sameStory(String a, String b) {
     if (setB.contains(t)) overlap++;
   }
   final minLen = ta.length < tb.length ? ta.length : tb.length;
-  return overlap >= 2 && overlap / minLen >= 0.5;
+  return overlap >= 3 &&
+      overlap / minLen >= 0.6 &&
+      2 * overlap / (ta.length + tb.length) >= 0.8;
 }
 
 class TopStory {
@@ -137,7 +142,8 @@ List<TopStory> rankTop({
   for (final a in candidates) {
     List<Article>? target;
     for (final c in clusters) {
-      if (c.any((x) => sameStory(x.title, a.title))) {
+      // Nur gegen den neuesten Titel (Kandidaten sind nach Datum sortiert).
+      if (sameStory(c.first.title, a.title)) {
         target = c;
         break;
       }
