@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -254,6 +255,7 @@ class TopTenView extends StatelessWidget {
           else
             for (var i = 0; i < stories.length; i++) ...[
               _TopStoryTile(
+                store: store,
                 rank: i + 1,
                 story: stories[i],
                 onTap: () => _openArticle(context, store, stories[i].main),
@@ -284,11 +286,13 @@ void _showRuleDialog(BuildContext context) {
 }
 
 class _TopStoryTile extends StatelessWidget {
+  final NewsStore store;
   final int rank;
   final TopStory story;
   final VoidCallback onTap;
 
   const _TopStoryTile({
+    required this.store,
     required this.rank,
     required this.story,
     required this.onTap,
@@ -345,6 +349,8 @@ class _TopStoryTile extends StatelessWidget {
                 ],
               ),
             ),
+            if (a.imageUrl != null)
+              _NewsImage(store: store, url: a.imageUrl!, size: 76),
           ],
         ),
       ),
@@ -394,6 +400,7 @@ class CategoryView extends StatelessWidget {
           else
             for (var i = 0; i < articles.length; i++) ...[
               _ArticleTile(
+                store: store,
                 article: articles[i],
                 onTap: () => _openArticle(context, store, articles[i]),
               ),
@@ -407,9 +414,11 @@ class CategoryView extends StatelessWidget {
 }
 
 class _ArticleTile extends StatelessWidget {
+  final NewsStore store;
   final Article article;
   final VoidCallback onTap;
-  const _ArticleTile({required this.article, required this.onTap});
+  const _ArticleTile(
+      {required this.store, required this.article, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -418,25 +427,94 @@ class _ArticleTile extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 13, 18, 13),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              article.title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                height: 1.3,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    article.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '${article.sourceName} · ${relativeTime(article.published)} · ${languageLabel(article.language)}',
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 5),
-            Text(
-              '${article.sourceName} · ${relativeTime(article.published)} · ${languageLabel(article.language)}',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
+            if (article.imageUrl != null)
+              _NewsImage(store: store, url: article.imageUrl!, size: 76),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Lädt das Bild über den Store (Adresssperre, Größengrenze, Cache). Bei
+/// jedem Fehler verschwindet es still. [size] = Kantenlänge der Vorschau,
+/// ohne Angabe: volle Breite (Artikelseite).
+class _NewsImage extends StatefulWidget {
+  final NewsStore store;
+  final String url;
+  final double? size;
+  const _NewsImage({required this.store, required this.url, this.size});
+
+  @override
+  State<_NewsImage> createState() => _NewsImageState();
+}
+
+class _NewsImageState extends State<_NewsImage> {
+  late final Future<Uint8List?> _bytes = widget.store.imageFor(widget.url);
+
+  @override
+  Widget build(BuildContext context) {
+    final thumb = widget.size != null;
+    final width = widget.size ?? double.infinity;
+    final height = widget.size ?? 200.0;
+    return FutureBuilder<Uint8List?>(
+      future: _bytes,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return Container(
+            width: width,
+            height: height,
+            margin: EdgeInsets.only(left: thumb ? 12 : 0, bottom: thumb ? 0 : 14),
+            decoration: BoxDecoration(
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(6),
+            ),
+          );
+        }
+        final bytes = snap.data;
+        if (bytes == null) return const SizedBox.shrink();
+        return Container(
+          margin: EdgeInsets.only(left: thumb ? 12 : 0, bottom: thumb ? 0 : 14),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.memory(
+              bytes,
+              width: width,
+              height: height,
+              fit: BoxFit.cover,
+              cacheWidth: thumb ? 200 : 1000,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -602,6 +680,8 @@ class _ArticlePageState extends State<ArticlePage> {
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Divider(),
               ),
+              if (a.imageUrl != null)
+                _NewsImage(store: widget.store, url: a.imageUrl!),
               for (final b in body.blocks) _BlockView(block: b),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),

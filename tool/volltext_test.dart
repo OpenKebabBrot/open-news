@@ -205,7 +205,24 @@ String _renderReport(
   }
   buf.writeln();
   buf.writeln('Hinweis: Quelle kann in mehreren Kategorien zählen. '
-      'Deutsch ist Hauptsprache; englische Quellen ergänzen Lücken.');
+      'Deutsch ist Hauptsprache; englische Quellen ergänzen Lücken. Die '
+      'Tabelle zeigt die Rückfall-Kategorien der Quellen; die tatsächliche '
+      'Kategorie wird je Artikel bestimmt (`lib/categorize.dart`).');
+  buf.writeln();
+  buf.writeln('## Geprüft und nicht aufgenommen (Stand 2026-12-22)');
+  buf.writeln();
+  buf.writeln('- **BTC-ECHO** (`btc-echo.de/feed/`): Text wird geladen, aber die '
+      'Extraktion nimmt Teaser fremder Artikel mit auf, und eine Pro-Paywall '
+      'lässt sich so nicht sicher erkennen. Daher nicht aufgenommen.');
+  buf.writeln('- **Coin-Update** (`coin-update.de/feed`): Volltext im Feed lesbar, '
+      'aber der Feed ist veraltet (neuester Eintrag 2026-09-30).');
+  buf.writeln('- **Handelsblatt**: Paywall, keine Umgehung.');
+  buf.writeln('- **Deutschlandfunk Wirtschaft, Finanztip, bitcoin-2go, '
+      'Finanzfluss, Verbraucherzentrale**: unter den getesteten Adressen kein '
+      'RSS-Feed (HTTP 404 bzw. HTML statt Feed).');
+  buf.writeln('- **n-tv Wirtschaft**: lesbar (8 von 8 weiteren Stichproben), '
+      'allerdings hängt die Extraktion die Themen-Schlagwortzeile als letzten '
+      'Absatz an.');
   buf.writeln();
   return buf.toString();
 }

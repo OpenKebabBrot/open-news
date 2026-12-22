@@ -1,6 +1,6 @@
 # Volltext-Test je Quelle
 
-**Lauf:** 2026-12-22T20:52:02.300727Z bis 2026-12-22T20:52:31.419010Z (UTC) · Dauer 29 s
+**Lauf:** 2026-12-22T21:30:08.447848Z bis 2026-12-22T21:30:45.119932Z (UTC) · Dauer 36 s
 
 **Methode:** Dasselbe Dart-Modul wie in der App (`lib/fulltext.dart`, `lib/extract.dart`, `lib/fetch.dart`). Je Quelle werden die neuesten 4 Feed-Einträge geladen (tagesschau: 3 pro Ressort). Volltext kommt bei den meisten Quellen aus `content:encoded`/`content`, bei tagesschau aus dem api2u-Detail-JSON, sonst per Readability-artiger Extraktion der Artikelseite. „Lesbar“ = mindestens 400 Zeichen Text, keine Paywall-/Login-Erkennung. Ausgeblendet/als nicht lesbar markiert werden Paywall, Login, HTTP 401/402/403/404/410 oder zu wenig Text.
 
@@ -12,16 +12,19 @@
 |---|---|---|---|---|---|---|---|---|
 | tagesschau | de | Deutschland | ok | 3 | 3 | 2824 / 4414 / 4777 | tagesschau | – |
 | tagesschau | de | Welt | ok | 3 | 3 | 2459 / 2647 / 3186 | tagesschau | – |
-| tagesschau | de | KI & Tech | ok | 3 | 3 | 4553 / 4764 / 6517 | tagesschau | – |
+| tagesschau | de | Welt | ok | 3 | 3 | 4553 / 4764 / 6517 | tagesschau | – |
 | tagesschau | de | Finanzen | ok | 3 | 2 | 3564 / 3640 / 3640 | tagesschau | Kein lesbarer Volltext gefunden |
-| netzpolitik.org | de | Cybersecurity, KI & Tech, Deutschland | ok | 4 | 4 | 4032 / 8189 / 10254 | feed | – |
+| netzpolitik.org | de | Deutschland, KI & Tech, Cybersecurity | ok | 4 | 4 | 4032 / 8189 / 10254 | feed | – |
 | LobbyControl | de | Deutschland, Finanzen | ok | 4 | 4 | 1194 / 3940 / 4312 | feed | – |
 | BitcoinBlog.de | de | Krypto | ok | 4 | 4 | 2084 / 9047 / 9702 | feed | – |
 | taz | de | Deutschland, Welt | ok | 4 | 4 | 5056 / 13057 / 19543 | extraktion | – |
-| nd | de | Deutschland, Welt | ok | 4 | 4 | 5619 / 8214 / 8575 | extraktion | – |
-| heise online | de | Cybersecurity, KI & Tech | ok | 4 | 4 | 3159 / 8369 / 87706 | extraktion | – |
+| nd | de | Deutschland, Welt | ok | 4 | 4 | 5686 / 8323 / 8586 | extraktion | – |
+| heise online | de | KI & Tech, Cybersecurity | ok | 4 | 4 | 3159 / 8369 / 87706 | extraktion | – |
 | Der Freitag | de | Deutschland, Welt | ok | 4 | 4 | 5963 / 22715 / 32919 | extraktion | – |
 | Correctiv | de | Deutschland | ok | 4 | 4 | 3336 / 11061 / 11836 | extraktion | – |
+| n-tv Wirtschaft | de | Finanzen | ok | 4 | 4 | 2476 / 3831 / 3999 | extraktion | – |
+| Cointelegraph Deutsch | de | Krypto | ok | 4 | 4 | 4099 / 5725 / 11739 | extraktion | – |
+| Kryptoszene.de | de | Krypto | ok | 4 | 4 | 4144 / 4659 / 4877 | extraktion | – |
 | The Conversation | en | Welt, KI & Tech, Finanzen | ok | 4 | 4 | 5978 / 6256 / 6682 | feed | – |
 | The Verge | en | KI & Tech | ok | 4 | 4 | 680 / 3150 / 5118 | feed | – |
 | Krebs on Security | en | Cybersecurity | ok | 4 | 4 | 3908 / 12189 / 14320 | feed | – |
@@ -47,7 +50,7 @@ Feed: https://www.tagesschau.de/ausland/index~rss2.xml
 - lesbar · 2459 Z. · via tagesschau · [Lotterie "El Gordo" versetzt spanische Stadt in Freudentaumel](https://www.tagesschau.de/ausland/europa/spanien-lotterie-elgordo-100.html)
 - lesbar · 3186 Z. · via tagesschau · [Türkei: Hunderte Jahre Haft für Ekrem İmamoğlu gefordert](https://www.tagesschau.de/ausland/europa/tuerkei-prozess-imamoglu-plaedoyer-staatsanwaltschaft-100.html)
 
-### tagesschau (de) – KI & Tech
+### tagesschau (de) – Welt
 
 Feed: https://www.tagesschau.de/wissen/technologie/index~rss2.xml
 
@@ -63,7 +66,7 @@ Feed: https://www.tagesschau.de/wirtschaft/index~rss2.xml
 - lesbar · 3640 Z. · via tagesschau · [Marktbericht: Weihnachtsrally am Aktienmarkt](https://www.tagesschau.de/wirtschaft/finanzen/marktberichte/boerse-dow-dax-100.html)
 - lesbar · 3564 Z. · via tagesschau · [US-Exportkontrollen sollen auch Europäer treffen](https://www.tagesschau.de/wirtschaft/finanzen/us-exportkontrollen-asml-zeiss-100.html)
 
-### netzpolitik.org (de) – Cybersecurity, KI & Tech, Deutschland
+### netzpolitik.org (de) – Deutschland, KI & Tech, Cybersecurity
 
 Feed: https://netzpolitik.org/feed/
 
@@ -103,12 +106,12 @@ Feed: https://taz.de/!p4608;rss/
 
 Feed: https://www.nd-aktuell.de/rss/aktuell.php
 
-- lesbar · 5619 Z. · via extraktion · [Uno | Catherine Polland: Eine Verwalterin für die Welt](https://www.nd-aktuell.de/artikel/1204766.uno-catherine-polland-eine-verwalterin-fuer-die-welt.html)
-- lesbar · 8575 Z. · via extraktion · [Wohnen | »Rigaer 94«: Selbst Anwälte müssen draußen bleiben](https://www.nd-aktuell.de/artikel/1204765.wohnen-rigaer-selbst-anwaelte-muessen-draussen-bleiben.html)
-- lesbar · 7869 Z. · via extraktion · [Kunst | Donald Judd: Skulpturen und Schinkenhäger](https://www.nd-aktuell.de/artikel/1204764.kunst-donald-judd-skulpturen-und-schinkenhaeger.html)
-- lesbar · 8214 Z. · via extraktion · [Zapatisten | Mexiko: »Wir suchen, bis wir sie finden«](https://www.nd-aktuell.de/artikel/1204762.zapatisten-mexiko-wir-suchen-bis-wir-sie-finden.html)
+- lesbar · 5686 Z. · via extraktion · [Uno | Catherine Polland: Eine Verwalterin für die Welt](https://www.nd-aktuell.de/artikel/1204766.uno-catherine-polland-eine-verwalterin-fuer-die-welt.html)
+- lesbar · 8586 Z. · via extraktion · [Wohnen | »Rigaer 94«: Selbst Anwälte müssen draußen bleiben](https://www.nd-aktuell.de/artikel/1204765.wohnen-rigaer-selbst-anwaelte-muessen-draussen-bleiben.html)
+- lesbar · 7922 Z. · via extraktion · [Kunst | Donald Judd: Skulpturen und Schinkenhäger](https://www.nd-aktuell.de/artikel/1204764.kunst-donald-judd-skulpturen-und-schinkenhaeger.html)
+- lesbar · 8323 Z. · via extraktion · [Zapatisten | Mexiko: »Wir suchen, bis wir sie finden«](https://www.nd-aktuell.de/artikel/1204762.zapatisten-mexiko-wir-suchen-bis-wir-sie-finden.html)
 
-### heise online (de) – Cybersecurity, KI & Tech
+### heise online (de) – KI & Tech, Cybersecurity
 
 Feed: https://www.heise.de/rss/heise-atom.xml
 
@@ -134,6 +137,33 @@ Feed: https://correctiv.org/feed/
 - lesbar · 11061 Z. · via extraktion · [Verboten und trotzdem online: TikTok spielt massenhaft Betrugsanzeigen aus](https://correctiv.org/aktuelles/kuenstliche-intelligenz/2026/12/22/verboten-und-trotzdem-online-tiktok-spielt-massenhaft-betrugsanzeigen-aus/)
 - lesbar · 3336 Z. · via extraktion · [Machtwechsel in Sachsen-Anhalt: CORRECTIV schaut genau hin](https://correctiv.org/in-eigener-sache/2026/12/21/machtwechsel-in-sachsen-anhalt-correctiv-schaut-genau-hin/)
 - lesbar · 9658 Z. · via extraktion · [PingTok-Trend: Auf TikTok filmen sich Jugendliche im Drogenrausch](https://correctiv.org/aktuelles/salon5/2026/12/21/pingtok-trend-jugendliche-filmen-sich-auf-tiktok-im-drogenrausch/)
+
+### n-tv Wirtschaft (de) – Finanzen
+
+Feed: https://www.n-tv.de/wirtschaft/rss
+
+- lesbar · 2665 Z. · via extraktion · [Nach Wirbel um CEO Jensen Huang: Ratingagentur S&P stuft Nvidias Kreditwürdigkeit herab](https://www.n-tv.de/wirtschaft/Ratingagentur-S-P-stuft-Nvidias-Kreditwuerdigkeit-herab-id31673524.html)
+- lesbar · 3831 Z. · via extraktion · [Mensch zur Sicherheit an Bord: Behörde erlaubt Audi autonome Autobahn-Testfahrten](https://www.n-tv.de/wirtschaft/Behoerde-erlaubt-Audi-autonome-Autobahn-Testfahrten-id31672809.html)
+- lesbar · 3999 Z. · via extraktion · [Nur für Besserverdienende?: Arbeitsmarktforscher lobt Aktivrente - DIW bleibt skeptisch](https://www.n-tv.de/wirtschaft/Arbeitsmarktforscher-lobt-Aktivrente-DIW-bleibt-skeptisch-id31672542.html)
+- lesbar · 2476 Z. · via extraktion · [Gewerkschafter fürchten Sparkurs: Ex-Lufthansa-Manager soll offenbar Chef-Aufseher der Ba…](https://www.n-tv.de/wirtschaft/Ex-Lufthansa-Manager-soll-offenbar-Chef-Aufseher-der-Bahn-werden-id31672531.html)
+
+### Cointelegraph Deutsch (de) – Krypto
+
+Feed: https://de.cointelegraph.com/rss
+
+- lesbar · 4099 Z. · via extraktion · [Nomuras Krypto-Handelsstopp schickt Mitarbeiter auf den Padelplatz: Bericht](https://cointelegraph.de/news/nomuras-crypto-trading-freeze-sends-staff-padel-courts-report?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound)
+- lesbar · 11739 Z. · via extraktion · [Gespräche über Verkauf von CoinDesk tauchen drei Jahre nach Übernahme durch Bullish auf](https://cointelegraph.de/news/coindesk-sale-talk-surfaces-3-years-after-bullish-takeover?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound)
+- lesbar · 4552 Z. · via extraktion · [VanEck tritt vor Inkrafttreten des GENIUS Act in den Wettbewerb um Stablecoin-Reserven ein](https://cointelegraph.de/news/vaneck-tokenized-money-market-fund-stablecoin-genius-act?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound)
+- lesbar · 5725 Z. · via extraktion · [Das geschah heute in der Kryptowelt](https://cointelegraph.de/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound)
+
+### Kryptoszene.de (de) – Krypto
+
+Feed: https://kryptoszene.de/feed/
+
+- lesbar · 4659 Z. · via extraktion · [Block zahlt 964,4 Millionen Dollar: Was das Abkommen mit den US-Staatsanwälten vorsieht](https://kryptoszene.de/news/block-doj-dpa-kryptoszene-wp/)
+- lesbar · 4877 Z. · via extraktion · [Nach HTX: EU verhängt Transaktionsverbot gegen zweite große Offshore-Börse KuCoin](https://kryptoszene.de/news/nach-htx-eu-verhaengt-transaktionsverbot-gegen-zweite-grosse-offshore-boerse-kucoin/)
+- lesbar · 4144 Z. · via extraktion · [Coinbase trennt sich nach Datenschutzvorfall vom KYC-Dienstleister AU10TIX](https://kryptoszene.de/news/coinbase-trennt-sich-nach-datenschutzvorfall-vom-kyc-dienstleister-au10tix/)
+- lesbar · 4431 Z. · via extraktion · [Tether beendet USD₮-Unterstützung auf Tezos und Kava](https://kryptoszene.de/news/tether-usdt-tezos-kava-eingestellt/)
 
 ### The Conversation (en) – Welt, KI & Tech, Finanzen
 
@@ -194,11 +224,19 @@ Feed: https://unchainedcrypto.com/feed/
 | Kategorie | Quellen (de) | Quellen (en) | lesbare Artikel (de) | lesbare Artikel (en) |
 |---|---|---|---|---|
 | Deutschland | tagesschau, netzpolitik.org, LobbyControl, taz, nd, Der Freitag, Correctiv |  | 27 | 0 |
-| Welt | tagesschau, taz, nd, Der Freitag | The Conversation | 15 | 4 |
+| Welt | tagesschau, taz, nd, Der Freitag | The Conversation | 18 | 4 |
 | Cybersecurity | netzpolitik.org, heise online | Krebs on Security, Schneier on Security | 8 | 8 |
-| KI & Tech | tagesschau, netzpolitik.org, heise online | The Conversation, The Verge | 11 | 8 |
-| Finanzen | tagesschau, LobbyControl | The Conversation | 6 | 4 |
-| Krypto | BitcoinBlog.de | DL News, Unchained | 4 | 8 |
+| KI & Tech | netzpolitik.org, heise online | The Conversation, The Verge | 8 | 8 |
+| Finanzen | tagesschau, LobbyControl, n-tv Wirtschaft | The Conversation | 10 | 4 |
+| Krypto | BitcoinBlog.de, Cointelegraph Deutsch, Kryptoszene.de | DL News, Unchained | 12 | 8 |
 
-Hinweis: Quelle kann in mehreren Kategorien zählen. Deutsch ist Hauptsprache; englische Quellen ergänzen Lücken.
+Hinweis: Quelle kann in mehreren Kategorien zählen. Deutsch ist Hauptsprache; englische Quellen ergänzen Lücken. Die Tabelle zeigt die Rückfall-Kategorien der Quellen; die tatsächliche Kategorie wird je Artikel bestimmt (`lib/categorize.dart`).
+
+## Geprüft und nicht aufgenommen (Stand 2026-12-22)
+
+- **BTC-ECHO** (`btc-echo.de/feed/`): Text wird geladen, aber die Extraktion nimmt Teaser fremder Artikel mit auf, und eine Pro-Paywall lässt sich so nicht sicher erkennen. Daher nicht aufgenommen.
+- **Coin-Update** (`coin-update.de/feed`): Volltext im Feed lesbar, aber der Feed ist veraltet (neuester Eintrag 2026-09-30).
+- **Handelsblatt**: Paywall, keine Umgehung.
+- **Deutschlandfunk Wirtschaft, Finanztip, bitcoin-2go, Finanzfluss, Verbraucherzentrale**: unter den getesteten Adressen kein RSS-Feed (HTTP 404 bzw. HTML statt Feed).
+- **n-tv Wirtschaft**: lesbar (8 von 8 weiteren Stichproben), allerdings hängt die Extraktion die Themen-Schlagwortzeile als letzten Absatz an.
 

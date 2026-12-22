@@ -28,7 +28,8 @@ const List<FeedSource> kSources = [
     name: 'tagesschau',
     url: 'https://www.tagesschau.de/wissen/technologie/index~rss2.xml',
     language: 'de',
-    categories: [Category.kiTech],
+    // Wissenschaft, nicht pauschal KI & Tech: dorthin nur per Stichwort.
+    categories: [Category.welt],
     kind: SourceKind.tagesschau,
   ),
   FeedSource(
@@ -48,7 +49,7 @@ const List<FeedSource> kSources = [
     name: 'netzpolitik.org',
     url: 'https://netzpolitik.org/feed/',
     language: 'de',
-    categories: [Category.cybersecurity, Category.kiTech, Category.deutschland],
+    categories: [Category.deutschland, Category.kiTech, Category.cybersecurity],
     feedFullText: true,
   ),
   FeedSource(
@@ -93,7 +94,7 @@ const List<FeedSource> kSources = [
     name: 'heise online',
     url: 'https://www.heise.de/rss/heise-atom.xml',
     language: 'de',
-    categories: [Category.cybersecurity, Category.kiTech],
+    categories: [Category.kiTech, Category.cybersecurity],
   ),
   FeedSource(
     id: 'freitag',
@@ -110,6 +111,30 @@ const List<FeedSource> kSources = [
     url: 'https://correctiv.org/feed/',
     language: 'de',
     categories: [Category.deutschland],
+  ),
+  FeedSource(
+    id: 'ntv-wirtschaft',
+    provider: 'n-tv',
+    name: 'n-tv Wirtschaft',
+    url: 'https://www.n-tv.de/wirtschaft/rss',
+    language: 'de',
+    categories: [Category.finanzen],
+  ),
+  FeedSource(
+    id: 'cointelegraph-de',
+    provider: 'Cointelegraph',
+    name: 'Cointelegraph Deutsch',
+    url: 'https://de.cointelegraph.com/rss',
+    language: 'de',
+    categories: [Category.krypto],
+  ),
+  FeedSource(
+    id: 'kryptoszene',
+    provider: 'Kryptoszene',
+    name: 'Kryptoszene.de',
+    url: 'https://kryptoszene.de/feed/',
+    language: 'de',
+    categories: [Category.krypto],
   ),
 
   // Englisch ergänzend

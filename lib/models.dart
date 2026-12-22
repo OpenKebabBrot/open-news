@@ -60,6 +60,7 @@ class Article {
   final DateTime? published;
   final String summary;
   final String? contentHtml;
+  final String? imageUrl;
 
   const Article({
     required this.id,
@@ -73,6 +74,7 @@ class Article {
     required this.published,
     required this.summary,
     this.contentHtml,
+    this.imageUrl,
   });
 
   Map<String, dynamic> toJson() => {
@@ -87,6 +89,7 @@ class Article {
         'published': published?.toIso8601String(),
         'summary': summary,
         if (contentHtml != null) 'contentHtml': contentHtml,
+        if (imageUrl != null) 'imageUrl': imageUrl,
       };
 
   factory Article.fromJson(Map<String, dynamic> j) => Article(
@@ -106,6 +109,7 @@ class Article {
             : DateTime.tryParse(j['published'] as String),
         summary: j['summary'] as String? ?? '',
         contentHtml: j['contentHtml'] as String?,
+        imageUrl: j['imageUrl'] as String?,
       );
 }
 

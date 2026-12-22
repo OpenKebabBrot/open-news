@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:collection';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' hide Category;
@@ -42,6 +43,13 @@ class NewsStore extends ChangeNotifier {
   bool initialized = false;
   String? initError;
   Directory? _cacheDir;
+  final Future<Directory> Function() _baseDir;
+
+  NewsStore({Future<Directory> Function()? baseDir})
+      : _baseDir = baseDir ?? getApplicationDocumentsDirectory;
+
+  @visibleForTesting
+  set cacheDir(Directory d) => _cacheDir = d;
 
   static const int tagesschauHourlyLimit = 55; // Sicherheitsabstand zu 60/h
 
@@ -58,12 +66,13 @@ class NewsStore extends ChangeNotifier {
   }
 
   Future<void> _init() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await _baseDir();
     _cacheDir = Directory('${base.path}/news_cache');
     await _cacheDir!.create(recursive: true);
     await _loadFeeds();
     await _loadBodies();
-    if (_pruneBodies()) await _saveBodies();
+    if (pruneBodies()) await _saveBodies();
+    await _pruneImages();
     await _loadTagesschauCalls();
     initialized = true;
     notifyListeners();
@@ -88,11 +97,15 @@ class NewsStore extends ChangeNotifier {
     await tmp.rename(file.path);
   }
 
+  // Version 2: Kategorie je Artikel. Alter Cache hätte Quellen-Kategorien.
+  static const _feedCacheVersion = 2;
+
   Future<void> _loadFeeds() async {
     final file = _file('feeds.json');
     if (!await file.exists()) return;
     try {
       final data = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      if (data['_v'] != _feedCacheVersion) return;
       for (final entry in data.entries) {
         final st = sources[entry.key];
         if (st == null) continue;
@@ -111,6 +124,7 @@ class NewsStore extends ChangeNotifier {
   Future<void> _saveFeeds() async {
     if (_cacheDir == null) return;
     await _writeJson('feeds.json', {
+      '_v': _feedCacheVersion,
       for (final e in sources.entries)
         e.key: {
           'fetchedAt': e.value.fetchedAt?.toIso8601String(),
@@ -142,8 +156,9 @@ class NewsStore extends ChangeNotifier {
   }
 
   /// Volltexte nach 14 Tagen löschen, Unlesbar-Markierungen nach 24 h.
-  bool _pruneBodies() {
-    final now = DateTime.now();
+  @visibleForTesting
+  bool pruneBodies([DateTime? at]) {
+    final now = at ?? DateTime.now();
     final before = bodies.length;
     bodies.removeWhere((_, b) =>
         now.difference(b.at) > (b.unreadable ? unreadableMaxAge : bodyMaxAge));
@@ -236,10 +251,10 @@ class NewsStore extends ChangeNotifier {
     }
   }
 
-  bool isUnreadable(String id) {
+  bool isUnreadable(String id, [DateTime? at]) {
     final b = bodies[id];
     if (b == null || !b.unreadable) return false;
-    return DateTime.now().difference(b.at) <= unreadableMaxAge;
+    return (at ?? DateTime.now()).difference(b.at) <= unreadableMaxAge;
   }
   bool isLoadingBody(String id) => loadingBodies.contains(id);
   BodyState? bodyFor(String id) => bodies[id];
@@ -249,11 +264,8 @@ class NewsStore extends ChangeNotifier {
 
   List<Article> articlesFor(Category c) {
     final byLink = <String, Article>{};
-    for (final s in kSources) {
-      if (!s.categories.contains(c)) continue;
-      for (final a in _visible(sources[s.id]!.articles)) {
-        byLink.putIfAbsent(a.link, () => a);
-      }
+    for (final a in allVisibleArticles()) {
+      if (a.categories.contains(c)) byLink.putIfAbsent(a.link, () => a);
     }
     final list = byLink.values.toList();
     list.sort((a, b) {
@@ -344,5 +356,98 @@ class NewsStore extends ChangeNotifier {
       at: DateTime.now(),
     );
     await _saveBodies();
+  }
+
+  // ---- Bilder: gleiche Adresssperre und 5-MB-Grenze wie Feeds/Artikel ----
+
+  static const imageMaxAge = Duration(days: 7);
+  static const _imageMemoryMax = 60;
+  final LinkedHashMap<String, Uint8List> _imageMemory = LinkedHashMap();
+  final Map<String, Future<Uint8List?>> _imageLoading = {};
+  final Set<String> _imageFailed = {};
+  int _imageActive = 0;
+
+  @visibleForTesting
+  File imageFile(String url) {
+    // FNV-1a, 64 Bit: stabiler Dateiname je Adresse.
+    var h = 0xcbf29ce484222325;
+    for (final b in utf8.encode(url)) {
+      h = ((h ^ b) * 0x100000001b3) & 0x7fffffffffffffff;
+    }
+    return File('${_cacheDir!.path}/images/${h.toRadixString(16)}.img');
+  }
+
+  /// Bildbytes aus Speicher, Platten-Cache oder Netz; null bei jedem Fehler
+  /// (die Oberfläche blendet das Bild dann still aus).
+  Future<Uint8List?> imageFor(String url) {
+    final mem = _imageMemory[url];
+    if (mem != null) return Future.value(mem);
+    if (_imageFailed.contains(url)) return Future.value(null);
+    return _imageLoading[url] ??= _loadImage(url).whenComplete(() {
+      _imageLoading.remove(url);
+    });
+  }
+
+  Future<Uint8List?> _loadImage(String url) async {
+    try {
+      final uri = Uri.parse(url);
+      File? file;
+      if (_cacheDir != null) {
+        file = imageFile(url);
+        if (await file.exists()) {
+          if (DateTime.now().difference(await file.lastModified()) <=
+              imageMaxAge) {
+            return _remember(url, await file.readAsBytes());
+          }
+          await file.delete();
+        }
+      }
+      // Höchstens 4 gleichzeitige Bild-Abrufe.
+      while (_imageActive >= 4) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      _imageActive++;
+      final SafeBytes r;
+      try {
+        r = await safeFetchBytes(uri,
+            timeout: const Duration(seconds: 15),
+            accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8');
+      } finally {
+        _imageActive--;
+      }
+      final type = (r.contentType ?? '').toLowerCase();
+      if (r.bytes.isEmpty ||
+          (type.isNotEmpty && !type.startsWith('image/')) ||
+          type.contains('svg')) {
+        throw FetchException('Kein Bild');
+      }
+      if (file != null) {
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(r.bytes);
+      }
+      return _remember(url, r.bytes);
+    } catch (_) {
+      _imageFailed.add(url);
+      return null;
+    }
+  }
+
+  Uint8List _remember(String url, Uint8List bytes) {
+    _imageMemory[url] = bytes;
+    if (_imageMemory.length > _imageMemoryMax) {
+      _imageMemory.remove(_imageMemory.keys.first);
+    }
+    return bytes;
+  }
+
+  Future<void> _pruneImages() async {
+    final dir = Directory('${_cacheDir!.path}/images');
+    if (!await dir.exists()) return;
+    final now = DateTime.now();
+    await for (final f in dir.list()) {
+      if (f is File && now.difference(await f.lastModified()) > imageMaxAge) {
+        await f.delete();
+      }
+    }
   }
 }

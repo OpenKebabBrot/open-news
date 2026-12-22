@@ -3,9 +3,14 @@
 Eigene Flutter-App für Android (Pixel 9 Pro), rein privat. Kein Read-You-Fork,
 kein GPL-Code übernommen, kein eigener Server.
 
-## Funktionen (V1)
+## Funktionen (v0.2.0)
 
 - Kategorien: Deutschland, Welt, Cybersecurity, KI & Tech, Finanzen, Krypto.
+  Die Kategorie wird je Artikel bestimmt (`lib/categorize.dart`: Stichwörter in
+  Titel, Feed-Rubrik und Teaser; ohne Treffer die Kategorie der Quelle).
+- Bilder in Listen und Artikel: nur Adressen aus dem Feed, geladen über
+  dieselbe Adresssperre und 5-MB-Grenze wie Feeds (kein `Image.network`),
+  7 Tage lokal gecacht, bei Fehlern still ausgeblendet.
 - Startseite „Top 10“ nach festen Regeln ohne KI (Aktualität, Mehrfachmeldung,
   Deutsch bevorzugt, max. 3 je Kategorie). Regel in der App unter
   „So wird gewählt“ erklärt.
@@ -14,7 +19,7 @@ kein GPL-Code übernommen, kein eigener Server.
 - Keine Paywall-/Login-Umgehung: nicht lesbare Artikel werden als solche
   markiert und aus den Listen ausgeblendet.
 - Fremdes HTML wird nur als Textblöcke angezeigt (kein JavaScript, keine
-  Bilder, keine eingebetteten Frames). Interne/private Adressen werden beim
+  eingebetteten Bilder im Text, keine Frames). Interne/private Adressen werden beim
   Laden gesperrt (IPv4/IPv6, localhost, `.local`/`.internal`, Zahlenformen,
   Redirects, DNS-Auflösung).
 - Ausfallanzeige pro Quelle, lokaler Cache (Feeds und Volltext).
@@ -24,7 +29,8 @@ kein GPL-Code übernommen, kein eigener Server.
 ## Quellen
 
 Siehe `lib/sources.dart`. Deutsch: tagesschau (4 Ressorts), netzpolitik.org,
-LobbyControl, BitcoinBlog.de, taz, nd, heise, Der Freitag, Correctiv.
+LobbyControl, BitcoinBlog.de, n-tv Wirtschaft, Cointelegraph Deutsch,
+Kryptoszene.de, taz, nd, heise, Der Freitag, Correctiv.
 Englisch ergänzend: The Conversation, The Verge, Krebs on Security,
 Schneier on Security, DL News, Unchained. Kein Guardian (API-Key nötig),
 kein Golem (Cookie-/JavaScript-Wand), keine Bild, kein Reddit.

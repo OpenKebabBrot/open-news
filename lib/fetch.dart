@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:xml/xml.dart';
 
+import 'categorize.dart';
 import 'extract.dart';
 import 'models.dart';
 import 'net_safety.dart';
@@ -37,14 +38,46 @@ class SafeResponse {
   SafeResponse(this.finalUri, this.body);
 }
 
-/// Lädt eine öffentliche http(s)-Adresse. Interne/private Ziele werden vor
-/// jedem Request, nach jedem Redirect und an der tatsächlichen Socket-Adresse
-/// gesperrt.
+class SafeBytes {
+  final Uri finalUri;
+  final Uint8List bytes;
+  final String? contentType;
+  SafeBytes(this.finalUri, this.bytes, this.contentType);
+}
+
+/// Liest einen Stream und bricht ab, sobald mehr als [maxBytes] ankommen.
+Future<Uint8List> readLimited(Stream<List<int>> stream, int maxBytes) async {
+  final b = await stream.fold<BytesBuilder>(BytesBuilder(copy: false),
+      (b, chunk) {
+    if (b.length + chunk.length > maxBytes) {
+      throw FetchException('Antwort zu groß (über ${maxBytes ~/ (1024 * 1024)} MB)');
+    }
+    return b..add(chunk);
+  });
+  return b.takeBytes();
+}
+
 Future<SafeResponse> safeFetch(
   Uri uri, {
   Duration timeout = const Duration(seconds: 20),
   int maxRedirects = 5,
   int maxBytes = 5 * 1024 * 1024,
+}) async {
+  final r = await safeFetchBytes(uri,
+      timeout: timeout, maxRedirects: maxRedirects, maxBytes: maxBytes);
+  return SafeResponse(r.finalUri, _decodeBody(r.bytes, r.contentType));
+}
+
+/// Lädt eine öffentliche http(s)-Adresse. Interne/private Ziele werden vor
+/// jedem Request, nach jedem Redirect und an der tatsächlichen Socket-Adresse
+/// gesperrt.
+Future<SafeBytes> safeFetchBytes(
+  Uri uri, {
+  Duration timeout = const Duration(seconds: 20),
+  int maxRedirects = 5,
+  int maxBytes = 5 * 1024 * 1024,
+  String accept =
+      'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
 }) async {
   final client = HttpClient()..connectionTimeout = timeout;
   client.connectionFactory = (u, proxyHost, proxyPort) async {
@@ -75,8 +108,7 @@ Future<SafeResponse> safeFetch(
       final req = await client.getUrl(current).timeout(timeout);
       req.followRedirects = false;
       req.headers.set(HttpHeaders.userAgentHeader, _userAgent);
-      req.headers.set(HttpHeaders.acceptHeader,
-          'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8');
+      req.headers.set(HttpHeaders.acceptHeader, accept);
       req.headers.set(HttpHeaders.acceptLanguageHeader, 'de-DE,de;q=0.9,en;q=0.8');
       final resp = await req.close().timeout(timeout);
       final status = resp.statusCode;
@@ -88,20 +120,12 @@ Future<SafeResponse> safeFetch(
         current = current.resolve(loc);
         continue;
       }
-      final bytes = await resp.fold<BytesBuilder>(BytesBuilder(copy: false),
-          (b, chunk) {
-        if (b.length + chunk.length > maxBytes) {
-          throw FetchException('Antwort zu groß (über 5 MB)');
-        }
-        return b..add(chunk);
-      }).timeout(timeout);
+      final bytes = await readLimited(resp, maxBytes).timeout(timeout);
       if (status < 200 || status >= 300) {
         throw FetchException('HTTP $status', status: status);
       }
-      return SafeResponse(
-          current,
-          _decodeBody(bytes.takeBytes(),
-              resp.headers.value(HttpHeaders.contentTypeHeader)));
+      return SafeBytes(
+          current, bytes, resp.headers.value(HttpHeaders.contentTypeHeader));
     }
     throw FetchException('Zu viele Weiterleitungen');
   } finally {
@@ -213,21 +237,85 @@ List<Article> parseFeed(String body, FeedSource source) {
       _rawTextOf(e, 'modified'),
     ]);
 
+    final cleanTitle = collapse(title);
+    final shortSummary =
+        summary.length > 400 ? '${summary.substring(0, 400)}…' : summary;
     out.add(Article(
       id: '${source.id}|$link',
       sourceId: source.id,
       provider: source.provider,
       sourceName: source.name,
       language: source.language,
-      categories: source.categories,
-      title: collapse(title),
+      categories: categorize(
+        title: cleanTitle,
+        summary: shortSummary,
+        feedCategories: _feedCategories(e),
+        fallback: source.categories,
+      ),
+      title: cleanTitle,
       link: link,
       published: parseDate(dateRaw),
-      summary: summary.length > 400 ? '${summary.substring(0, 400)}…' : summary,
+      summary: shortSummary,
       contentHtml: content,
+      imageUrl: _imageOf(e, [description, content]),
     ));
   }
   return out;
+}
+
+List<String> _feedCategories(XmlElement e) => [
+      for (final c in e.childElements)
+        if (c.localName == 'category')
+          collapse(c.getAttribute('term') ?? c.innerText),
+    ];
+
+final _imgExt = RegExp(r'\.(?:jpe?g|png|webp|gif)(?:\?|$)', caseSensitive: false);
+final _imgTag = RegExp(r'''<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*>''',
+    caseSensitive: false);
+
+final _pixel =
+    RegExp(r'\bwidth\s*=\s*["\x27]?1["\x27]?(?!\d)', caseSensitive: false);
+
+String? _httpUrl(String? raw) {
+  final t = raw?.trim().replaceAll('&amp;', '&');
+  if (t == null || t.isEmpty || t.length > 2000) return null;
+  final u = Uri.tryParse(t);
+  if (u == null || !u.hasAuthority || (u.scheme != 'http' && u.scheme != 'https')) {
+    return null;
+  }
+  return t;
+}
+
+/// Bild-URL aus Enclosure, media:thumbnail/-content oder erstem <img> im Text.
+/// Nur die Adresse; geladen wird später ausschließlich über die Adresssperre.
+String? _imageOf(XmlElement e, List<String?> htmlParts) {
+  for (final c in e.childElements) {
+    final url = _httpUrl(c.getAttribute('url') ?? c.getAttribute('href'));
+    if (url == null) continue;
+    final type = c.getAttribute('type') ?? '';
+    final media = c.name.prefix == 'media';
+    final isImage = type.startsWith('image/') ||
+        c.getAttribute('medium') == 'image' ||
+        (type.isEmpty && _imgExt.hasMatch(url));
+    final match = switch (c.localName) {
+      'enclosure' => type.startsWith('image/'),
+      'thumbnail' => media,
+      'content' => media && isImage,
+      'link' => c.getAttribute('rel') == 'enclosure' && type.startsWith('image/'),
+      _ => false,
+    };
+    if (match) return url;
+  }
+  for (final html in htmlParts) {
+    if (html == null) continue;
+    for (final m in _imgTag.allMatches(html)) {
+      // Zählpixel (width="1") überspringen.
+      if (_pixel.hasMatch(m.group(0)!)) continue;
+      final url = _httpUrl(m.group(1));
+      if (url != null) return url;
+    }
+  }
+  return null;
 }
 
 String? _textOf(XmlElement e, String localName) {
